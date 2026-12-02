@@ -1,0 +1,2110 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Civciv Uzay Macerası</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050711;
+      font-family: 'Fredoka', sans-serif;
+      color: #ffffff;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #050711;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Üst HUD Göstergeleri */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 14px 18px;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .hud-box {
+      background: rgba(11, 18, 38, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 10px 16px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.15);
+    }
+
+    /* Sol Üst: Puan */
+    .score-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    .score-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(20px, 4vw, 28px);
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 0 12px rgba(253, 224, 71, 0.5);
+      line-height: 1.1;
+    }
+
+    .score-goal {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    /* Sağ Üst: Can Barı & Zorluk Adı */
+    .right-hud {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      min-width: 165px;
+    }
+
+    .difficulty-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(11px, 2.5vw, 13px);
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(249, 115, 22, 0.3));
+      border: 1px solid rgba(251, 146, 60, 0.5);
+      color: #fdba74;
+      letter-spacing: 0.6px;
+      text-align: right;
+    }
+
+    .hp-wrapper {
+      width: 100%;
+    }
+
+    .hp-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+
+    .hp-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #4ade80);
+      border-radius: 999px;
+      transition: width 0.18s ease-out, background 0.3s ease;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    }
+
+    /* Ses & Sinematik Kontrolleri */
+    #top-controls {
+      position: absolute;
+      bottom: 18px;
+      right: 18px;
+      display: flex;
+      gap: 10px;
+      z-index: 30;
+    }
+
+    .btn-glass {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-glass:hover {
+      background: rgba(30, 41, 59, 0.92);
+      border-color: rgba(56, 189, 248, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .btn-glass:active {
+      transform: scale(0.95);
+    }
+
+    /* Sinematik Altyazı Kutusu */
+    #cinematic-subtitle {
+      position: absolute;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 620px);
+      background: rgba(7, 11, 25, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(253, 224, 71, 0.35);
+      border-radius: 18px;
+      padding: 14px 22px;
+      text-align: center;
+      font-size: clamp(15px, 3vw, 19px);
+      font-weight: 600;
+      color: #fef08a;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      z-index: 25;
+      display: none;
+      pointer-events: none;
+      line-height: 1.4;
+    }
+
+    /* Başlangıç & Oyun Sonu Ekranları */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(15, 23, 42, 0.82) 0%, rgba(4, 6, 16, 0.95) 100%);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 40;
+    }
+
+    .game-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(28px, 6.5vw, 54px);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 55%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 20px rgba(245, 158, 11, 0.45));
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+
+    .game-desc {
+      max-width: 520px;
+      font-size: clamp(14px, 2.8vw, 17px);
+      color: #cbd5e1;
+      line-height: 1.55;
+      margin-bottom: 24px;
+    }
+
+    .info-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 28px;
+      max-width: 560px;
+    }
+
+    .pill {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      color: #e2e8f0;
+    }
+
+    .pill span {
+      color: #fde047;
+      font-weight: 700;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #ffffff;
+      border: none;
+      padding: 16px 38px;
+      border-radius: 999px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(16px, 3.5vw, 20px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(234, 88, 12, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-3px) scale(1.03);
+      box-shadow: 0 14px 34px rgba(234, 88, 12, 0.65);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    /* Boss Uyarı Bannerı */
+    #boss-warning {
+      position: absolute;
+      top: 24%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(20px, 5vw, 36px);
+      font-weight: 900;
+      color: #ef4444;
+      text-shadow: 0 0 20px rgba(239, 68, 68, 0.9), 0 0 40px rgba(239, 68, 68, 0.6);
+      letter-spacing: 2px;
+      pointer-events: none;
+      z-index: 25;
+      display: none;
+      text-align: center;
+      animation: pulseWarn 0.5s infinite alternate;
+    }
+
+    @keyframes pulseWarn {
+      from { transform: translate(-50%, -50%) scale(0.95); opacity: 0.8; }
+      to { transform: translate(-50%, -50%) scale(1.06); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Oyun İçi Üst Göstergeler -->
+    <div id="hud">
+      <!-- Sol Üst: Puan -->
+      <div class="hud-box">
+        <div class="score-label">PUAN</div>
+        <div class="score-value" id="hud-score">0</div>
+        <div class="score-goal">Hedef: 15.000</div>
+      </div>
+
+      <!-- Sağ Üst: Can Barı & Zorluk Adı -->
+      <div class="hud-box right-hud">
+        <div class="difficulty-badge" id="hud-difficulty">BAŞLANGIÇ</div>
+        <div class="hp-wrapper">
+          <div class="hp-header">
+            <span>ROKET CANI</span>
+            <span id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div class="hp-bar-fill" id="hud-hp-bar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Boss / Zorluk Geçiş Uyarısı -->
+    <div id="boss-warning">⚠️ TEHLİKE YAKLAŞIYOR ⚠️</div>
+
+    <!-- Sinematik Altyazı -->
+    <div id="cinematic-subtitle"></div>
+
+    <!-- Alt Sağ Kontrol Butonları -->
+    <div id="top-controls">
+      <button class="btn-glass" id="btn-skip" style="display: none;">Sinematik Geç ⏭️</button>
+      <button class="btn-glass" id="btn-sound">🔊 Ses Açık</button>
+    </div>
+
+    <!-- Başlangıç Ekranı -->
+    <div id="start-screen" class="overlay-screen">
+      <div class="game-title">🐥 CİVCİV UZAY MACERASI 🚀</div>
+      <p class="game-desc">
+        Cesur civciv dağın zirvesinde kendi metalik roketini inşa etti! Uzayın derinliklerindeki düşman filolarını, ninja gemilerini ve Dev Boss'u yenerek <strong>15.000 puana</strong> ulaş ve evine güvenle dön.
+      </p>
+      <div class="info-pills">
+        <div class="pill">👆 Kontrol: <span>Parmağını / Fareni Sürükle</span></div>
+        <div class="pill">🔫 Silah: <span>Otomatik (50 Hasar)</span></div>
+        <div class="pill">❤️ Can: <span>100 HP</span></div>
+        <div class="pill">🏆 Final: <span>15.000 Puan</span></div>
+      </div>
+      <button class="btn-primary" id="btn-start">MACERAYA BAŞLA</button>
+    </div>
+
+    <!-- Oyun Bitti (Kaybetme) Ekranı -->
+    <div id="gameover-screen" class="overlay-screen" style="display: none;">
+      <div class="game-title" style="background: linear-gradient(180deg, #fca5a5, #ef4444); -webkit-background-clip: text;">ROKET HASAR ALDI!</div>
+      <p class="game-desc" id="gameover-stats">Ulaşılan Puan: 0</p>
+      <button class="btn-primary" id="btn-retry">TEKRAR DENE</button>
+    </div>
+
+    <!-- Zafer (Kapanış Sinematiği Sonrası) Ekranı -->
+    <div id="victory-screen" class="overlay-screen" style="display: none;">
+      <div class="game-title">🎉 TEBRİKLER! 15.000 PUAN 🎉</div>
+      <p class="game-desc">
+        Kahraman civciv uzayı kurtardı, dünyaya iniş yaptı ve sıcacık yatağında mışıl mışıl uyuyor!
+      </p>
+      <button class="btn-primary" id="btn-replay">YENİDEN OYNA</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * CİVCİV UZAY MACERASI - 2D Üstten Bakışlı Uzay Savaşı ve Sinematik Motoru
+     * Tek dosya, yüksek detaylı prosedürel grafikler ve Web Audio API ses efektleri içerir.
+     */
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // UI Elementleri
+    const hudEl = document.getElementById('hud');
+    const hudScoreEl = document.getElementById('hud-score');
+    const hudDiffEl = document.getElementById('hud-difficulty');
+    const hudHpTextEl = document.getElementById('hud-hp-text');
+    const hudHpBarEl = document.getElementById('hud-hp-bar');
+    const subtitleEl = document.getElementById('cinematic-subtitle');
+    const bossWarningEl = document.getElementById('boss-warning');
+    const btnSkip = document.getElementById('btn-skip');
+    const btnSound = document.getElementById('btn-sound');
+    const startScreen = document.getElementById('start-screen');
+    const gameoverScreen = document.getElementById('gameover-screen');
+    const victoryScreen = document.getElementById('victory-screen');
+    const gameoverStats = document.getElementById('gameover-stats');
+
+    // Ekran Boyutlandırma (Responsive Canvas)
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    function resizeCanvas() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W;
+      canvas.height = H;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ==========================================
+    // WEB AUDIO API SES SENTEZLEYİCİ (Harici URL Yok)
+    // ==========================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        btnSound.textContent = this.muted ? '🔇 Ses Kapalı' : '🔊 Ses Açık';
+      }
+
+      playLaser() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.09);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playExplosion(big = false) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const duration = big ? 0.55 : 0.25;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(big ? 450 : 750, now);
+        filter.frequency.exponentialRampToValueAtTime(60, now + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(big ? 0.25 : 0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playHit() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.14);
+      }
+
+      playRocketLaunch() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const duration = 2.4;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.7;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(180, now);
+        filter.frequency.linearRampToValueAtTime(520, now + 1.2);
+        filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.5);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playChirp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1200, now);
+        osc.frequency.exponentialRampToValueAtTime(1850, now + 0.08);
+        osc.frequency.exponentialRampToValueAtTime(1400, now + 0.14);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    }
+
+    const sound = new SoundEngine();
+    btnSound.addEventListener('click', () => {
+      sound.init();
+      sound.toggleMute();
+    });
+
+    // ==========================================
+    // OYUN DURUMU VE DEĞİŞKENLER
+    // ==========================================
+    // Durumlar: 'START', 'INTRO', 'PLAYING', 'OUTRO', 'GAMEOVER', 'VICTORY'
+    let gameState = 'START';
+    let score = 0;
+    let lastTime = 0;
+    let screenShake = 0;
+
+    // Zorluk Aşaması Takibi (Özel Boss / Gemi Tetikleyicileri)
+    let triggeredMilestones = {
+      big1: false,      // > 500
+      big2: false,      // > 1500
+      mini1: false,     // > 3000
+      mini2: false,     // > 5000
+      ninja: false,     // > 10000
+      finalBoss: false  // >= 14500
+    };
+
+    // Arka Plan Yıldızları ve Bulutsular
+    const stars = [];
+    const nebulae = [];
+    function initSpaceBackground() {
+      stars.length = 0;
+      nebulae.length = 0;
+      for (let i = 0; i < 130; i++) {
+        stars.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          size: Math.random() * 2.2 + 0.5,
+          speed: Math.random() * 140 + 30,
+          alpha: Math.random() * 0.8 + 0.2,
+          color: Math.random() > 0.85 ? '#bae6fd' : (Math.random() > 0.8 ? '#fef08a' : '#ffffff')
+        });
+      }
+      const colors = ['rgba(56, 189, 248, 0.08)', 'rgba(168, 85, 247, 0.08)', 'rgba(244, 63, 94, 0.06)'];
+      for (let i = 0; i < 4; i++) {
+        nebulae.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          radius: Math.random() * 220 + 150,
+          speed: 18 + Math.random() * 15,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+    initSpaceBackground();
+
+    // Oyuncu Roketi
+    const player = {
+      x: W / 2,
+      y: H * 0.82,
+      targetX: W / 2,
+      targetY: H * 0.82,
+      radius: 28,
+      hp: 100,
+      maxHp: 100,
+      fireTimer: 0,
+      fireInterval: 0.22, // Otomatik ateş sıklığı
+      invulnTimer: 0,
+      tilt: 0
+    };
+
+    // Mermiler, Düşmanlar ve Parçacıklar
+    let playerBullets = [];
+    let enemyBullets = [];
+    let enemies = [];
+    let particles = [];
+    let floatingTexts = [];
+    let spawnTimer = 0;
+
+    // Dokunmatik ve Fare Sürükleme Kontrolü
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+
+    function handlePointerDown(clientX, clientY) {
+      if (gameState !== 'PLAYING') return;
+      isDragging = true;
+      lastPointerX = clientX;
+      lastPointerY = clientY;
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (!isDragging || gameState !== 'PLAYING') return;
+      const dx = clientX - lastPointerX;
+      const dy = clientY - lastPointerY;
+      lastPointerX = clientX;
+      lastPointerY = clientY;
+
+      // Parmağımızı nereye sürüklersek roketimiz de oraya doğru gider
+      player.targetX = Math.max(36, Math.min(W - 36, player.targetX + dx * 1.15));
+      player.targetY = Math.max(90, Math.min(H - 42, player.targetY + dy * 1.15));
+    }
+
+    function handlePointerUp() {
+      isDragging = false;
+    }
+
+    canvas.addEventListener('mousedown', (e) => handlePointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length > 0) {
+        handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 0) {
+        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchend', handlePointerUp);
+
+    // Klavye Desteği (Opsiyonel)
+    const keys = {};
+    window.addEventListener('keydown', (e) => { keys[e.key] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+    // ==========================================
+    // GERÇEKÇİ PROSEDÜREL ÇİZİM FONKSİYONLARI
+    // ==========================================
+
+    // Sevimli Sarı Civciv Çizimi (Sinematik ve Kokpit İçi İçin)
+    function drawChick(x, y, scale = 1, facing = 1, walkCycle = 0, sleeping = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale * facing, scale);
+
+      if (!sleeping) {
+        // Ayaklar (Yürüme animasyonu)
+        const legOffset = Math.sin(walkCycle) * 4;
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-5, 12);
+        ctx.lineTo(-7 + legOffset, 20);
+        ctx.lineTo(-2 + legOffset, 20);
+        ctx.moveTo(5, 12);
+        ctx.lineTo(7 - legOffset, 20);
+        ctx.lineTo(12 - legOffset, 20);
+        ctx.stroke();
+      }
+
+      // Gövde (Yumuşak sarı gradyan)
+      const bodyGrad = ctx.createRadialGradient(-3, -2, 2, 0, 2, 16);
+      bodyGrad.addColorStop(0, '#fef08a');
+      bodyGrad.addColorStop(0.7, '#facc15');
+      bodyGrad.addColorStop(1, '#eab308');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 3, 13, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kanat
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath();
+      const wingFlap = sleeping ? 0 : Math.sin(walkCycle * 1.5) * 0.25;
+      ctx.ellipse(-2, 3, 7, 5, -0.3 + wingFlap, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kafa
+      const headGrad = ctx.createRadialGradient(-2, -12, 2, 0, -10, 12);
+      headGrad.addColorStop(0, '#fef9c3');
+      headGrad.addColorStop(0.7, '#fde047');
+      headGrad.addColorStop(1, '#eab308');
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.arc(2, -10, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tepedeki minik tüyler
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.quadraticCurveTo(-3, -26, -6, -24);
+      ctx.moveTo(2, -20);
+      ctx.quadraticCurveTo(2, -27, 5, -25);
+      ctx.stroke();
+
+      // Gaga
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(11, -11);
+      ctx.lineTo(18, -8.5);
+      ctx.lineTo(11, -6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Yanak kızarıklığı
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.38)';
+      ctx.beginPath();
+      ctx.arc(6, -6, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Göz
+      if (sleeping) {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(6, -11, 2.5, 0.1 * Math.PI, 0.9 * Math.PI);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(6.5, -11.5, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(7.3, -12.3, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    // Oyuncunun Metalik Uzay Roketi (Üstten Bakış - Kokpitte Civciv ile)
+    function drawPlayerRocket(x, y, tilt = 0, thrustPower = 1, invuln = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+
+      if (invuln && Math.floor(Date.now() / 70) % 2 === 0) {
+        ctx.globalAlpha = 0.55;
+      }
+
+      // Motor İtici Alevi (Dinamik Plazma Efekti)
+      const flicker = 0.85 + Math.random() * 0.35;
+      const flameLen = (34 + Math.random() * 14) * thrustPower * flicker;
+
+      // Dış mavi-turuncu halo
+      const outerFlame = ctx.createLinearGradient(0, 22, 0, 22 + flameLen);
+      outerFlame.addColorStop(0, 'rgba(56, 189, 248, 0.95)');
+      outerFlame.addColorStop(0.4, 'rgba(249, 115, 22, 0.85)');
+      outerFlame.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = outerFlame;
+      ctx.beginPath();
+      ctx.moveTo(-11, 22);
+      ctx.quadraticCurveTo(0, 22 + flameLen * 1.15, 11, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // İç beyaz-sarı çekirdek alev
+      const innerFlame = ctx.createLinearGradient(0, 22, 0, 22 + flameLen * 0.65);
+      innerFlame.addColorStop(0, '#ffffff');
+      innerFlame.addColorStop(0.6, '#fef08a');
+      innerFlame.addColorStop(1, 'rgba(250, 204, 21, 0)');
+      ctx.fillStyle = innerFlame;
+      ctx.beginPath();
+      ctx.moveTo(-6, 22);
+      ctx.quadraticCurveTo(0, 22 + flameLen * 0.75, 6, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      // Yan Silah Kanatçıkları ve Lazer Namluları (Sağ & Sol)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-26, -6, 6, 18);
+      ctx.fillRect(20, -6, 6, 18);
+      // Lazer uçları
+      ctx.fillStyle = '#38bdf8';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 8;
+      ctx.fillRect(-25, -10, 4, 5);
+      ctx.fillRect(21, -10, 4, 5);
+      ctx.shadowBlur = 0;
+
+      // Arka Aerodinamik Kanatlar (Kırmızı Metalik)
+      const wingGrad = ctx.createLinearGradient(-30, 0, 30, 20);
+      wingGrad.addColorStop(0, '#dc2626');
+      wingGrad.addColorStop(0.5, '#ef4444');
+      wingGrad.addColorStop(1, '#991b1b');
+      ctx.fillStyle = wingGrad;
+
+      // Sol kanat
+      ctx.beginPath();
+      ctx.moveTo(-13, 2);
+      ctx.lineTo(-30, 22);
+      ctx.lineTo(-14, 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sağ kanat
+      ctx.beginPath();
+      ctx.moveTo(13, 2);
+      ctx.lineTo(30, 22);
+      ctx.lineTo(14, 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Motor Egzoz Nozulu
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.moveTo(-10, 20);
+      ctx.lineTo(10, 20);
+      ctx.lineTo(13, 26);
+      ctx.lineTo(-13, 26);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ana Gövde (3D Metalik Silindir Gölgelendirme)
+      const hullGrad = ctx.createLinearGradient(-16, 0, 16, 0);
+      hullGrad.addColorStop(0, '#94a3b8');
+      hullGrad.addColorStop(0.28, '#f8fafc');
+      hullGrad.addColorStop(0.65, '#cbd5e1');
+      hullGrad.addColorStop(1, '#475569');
+      ctx.fillStyle = hullGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -36);
+      ctx.bezierCurveTo(15, -20, 16, 8, 13, 22);
+      ctx.lineTo(-13, 22);
+      ctx.bezierCurveTo(-16, 8, -15, -20, 0, -36);
+      ctx.closePath();
+      ctx.fill();
+
+      // Burun Konisi (Kırmızı)
+      const noseGrad = ctx.createLinearGradient(-10, -36, 10, -20);
+      noseGrad.addColorStop(0, '#f87171');
+      noseGrad.addColorStop(0.5, '#dc2626');
+      noseGrad.addColorStop(1, '#7f1d1d');
+      ctx.fillStyle = noseGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, -36);
+      ctx.quadraticCurveTo(9, -26, 10.5, -20);
+      ctx.lineTo(-10.5, -20);
+      ctx.quadraticCurveTo(-9, -26, 0, -36);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gövde Perçin ve Panel Çizgileri
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(-13, 12);
+      ctx.lineTo(13, 12);
+      ctx.stroke();
+
+      // Kokpit Camı ve İçindeki Civciv!
+      const glassGrad = ctx.createRadialGradient(-2, -6, 2, 0, -4, 11);
+      glassGrad.addColorStop(0, '#bae6fd');
+      glassGrad.addColorStop(0.7, '#0284c7');
+      glassGrad.addColorStop(1, '#0c4a6e');
+      ctx.fillStyle = glassGrad;
+      ctx.beginPath();
+      ctx.arc(0, -4, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#334155';
+      ctx.stroke();
+
+      // Kokpit içindeki mini civciv kafası
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, -3, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      // Minik gaga (yukarı bakan)
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-2, -7.5);
+      ctx.lineTo(0, -11);
+      ctx.lineTo(2, -7.5);
+      ctx.closePath();
+      ctx.fill();
+      // Minik gözler
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-2.2, -5, 1, 0, Math.PI * 2);
+      ctx.arc(2.2, -5, 1, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cam Parlaması
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-3.5, -7.5, 2.5, 1.2, -0.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Düşman Uzay Gemilerinin Detaylı Çizimi
+    function drawEnemyShip(enemy) {
+      ctx.save();
+      ctx.translate(enemy.x, enemy.y);
+
+      // Hasar alma beyaz parlama efekti
+      if (enemy.hitFlash > 0) {
+        ctx.filter = 'brightness(2.2)';
+      }
+
+      const r = enemy.radius;
+
+      // Düşman Motor Alevi (Üst kısımda, aşağı doğru itiş)
+      const flicker = 0.8 + Math.random() * 0.4;
+      const thrustGrad = ctx.createLinearGradient(0, -r * 0.8, 0, -r * 1.5 * flicker);
+      thrustGrad.addColorStop(0, enemy.thrusterColor || '#f43f5e');
+      thrustGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = thrustGrad;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.35, -r * 0.8);
+      ctx.lineTo(0, -r * 1.55 * flicker);
+      ctx.lineTo(r * 0.35, -r * 0.8);
+      ctx.closePath();
+      ctx.fill();
+
+      if (enemy.type === 'standard') {
+        // Standart Avcı Uzay Gemisi (Metalik Mor-Gri Avcı)
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, '#64748b');
+        grad.addColorStop(0.5, '#334155');
+        grad.addColorStop(1, '#0f172a');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, r); // Sivri burun aşağıda
+        ctx.lineTo(r * 0.95, -r * 0.4);
+        ctx.lineTo(r * 0.45, -r * 0.85);
+        ctx.lineTo(0, -r * 0.55);
+        ctx.lineTo(-r * 0.45, -r * 0.85);
+        ctx.lineTo(-r * 0.95, -r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Kırmızı Kokpit Çekirdeği
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.ellipse(0, r * 0.1, r * 0.24, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (enemy.type === 'big') {
+        // Büyük Uzay Gemisi (Ağır Zırhlı Kruvazör - 500 HP)
+        const grad = ctx.createLinearGradient(-r, 0, r, 0);
+        grad.addColorStop(0, '#7c2d12');
+        grad.addColorStop(0.5, '#ea580c');
+        grad.addColorStop(1, '#431407');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, r);
+        ctx.lineTo(r * 0.85, r * 0.3);
+        ctx.lineTo(r, -r * 0.6);
+        ctx.lineTo(r * 0.4, -r * 0.9);
+        ctx.lineTo(-r * 0.4, -r * 0.9);
+        ctx.lineTo(-r, -r * 0.6);
+        ctx.lineTo(-r * 0.85, r * 0.3);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#fdba74';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Zırh plakaları & çift roket podu
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-r * 0.65, -r * 0.2, r * 0.28, r * 0.7);
+        ctx.fillRect(r * 0.37, -r * 0.2, r * 0.28, r * 0.7);
+
+        // Parlayan enerji çekirdeği
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.15, r * 0.26, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (enemy.type === 'miniboss') {
+        // Küçük Boss Uzay Gemisi (Mor-Kırmızı Savaş Dretnotu)
+        const grad = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r);
+        grad.addColorStop(0, '#c084fc');
+        grad.addColorStop(0.5, '#6b21a8');
+        grad.addColorStop(1, '#2e1065');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, r * 1.05);
+        ctx.lineTo(r * 0.55, r * 0.65);
+        ctx.lineTo(r * 1.05, r * 0.1);
+        ctx.lineTo(r * 0.85, -r * 0.75);
+        ctx.lineTo(0, -r * 0.5);
+        ctx.lineTo(-r * 0.85, -r * 0.75);
+        ctx.lineTo(-r * 1.05, r * 0.1);
+        ctx.lineTo(-r * 0.55, r * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#f0abfc';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Göz/Çekirdek
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, r * 0.15, r * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (enemy.type === 'ninja') {
+        // Ninja Uzay Gemisi (Siyah-Karbon Gizli Suikastçı - Mermilerden Kaçar!)
+        ctx.fillStyle = '#090d16';
+        ctx.beginPath();
+        ctx.moveTo(0, r * 1.15);
+        ctx.lineTo(r * 1.1, -r * 0.3);
+        ctx.lineTo(r * 0.35, -r * 0.85);
+        ctx.lineTo(0, -r * 0.45);
+        ctx.lineTo(-r * 0.35, -r * 0.85);
+        ctx.lineTo(-r * 1.1, -r * 0.3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neon Zümrüt/Kızıl Ninja Şeritleri
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Keskin Ninja Gözü (Vizör)
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.35, r * 0.1);
+        ctx.lineTo(0, r * 0.32);
+        ctx.lineTo(r * 0.35, r * 0.1);
+        ctx.lineTo(0, r * 0.18);
+        ctx.closePath();
+        ctx.fill();
+
+      } else if (enemy.type === 'finalboss') {
+        // FİNAL DEV BOSS (Devasa İmparatorluk Ana Gemisi)
+        const grad = ctx.createRadialGradient(0, 0, 15, 0, 0, r);
+        grad.addColorStop(0, '#ef4444');
+        grad.addColorStop(0.45, '#7f1d1d');
+        grad.addColorStop(0.85, '#1e293b');
+        grad.addColorStop(1, '#090d16');
+        ctx.fillStyle = grad;
+
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.95);
+        ctx.lineTo(r * 0.45, r * 0.85);
+        ctx.lineTo(r * 1.05, r * 0.35);
+        ctx.lineTo(r * 1.15, -r * 0.45);
+        ctx.lineTo(r * 0.6, -r * 0.85);
+        ctx.lineTo(-r * 0.6, -r * 0.85);
+        ctx.lineTo(-r * 1.15, -r * 0.45);
+        ctx.lineTo(-r * 1.05, r * 0.35);
+        ctx.lineTo(-r * 0.45, r * 0.85);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 3.5;
+        ctx.stroke();
+
+        // Çoklu Silah Kuleleri
+        ctx.fillStyle = '#0f172a';
+        [-0.65, -0.3, 0.3, 0.65].forEach(offset => {
+          ctx.fillRect(r * offset - 6, r * 0.35, 12, 22);
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(r * offset, r * 0.55, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+        });
+
+        // Devasa Reaktör Çekirdeği
+        const pulse = 0.85 + Math.sin(Date.now() / 120) * 0.15;
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.25 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.filter = 'none';
+
+      // Düşman Üstü Can Barı
+      const barW = Math.max(40, r * 1.5);
+      const barH = enemy.type === 'finalboss' ? 9 : 5;
+      const barY = -r - 14;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(-barW / 2, barY, barW, barH);
+      const hpRatio = Math.max(0, enemy.hp / enemy.maxHp);
+      ctx.fillStyle = enemy.type === 'finalboss' ? '#ef4444' : (hpRatio > 0.5 ? '#22c55e' : '#f59e0b');
+      ctx.fillRect(-barW / 2, barY, barW * hpRatio, barH);
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(-barW / 2, barY, barW, barH);
+
+      ctx.restore();
+    }
+
+    // ==========================================
+    // EFEKTLER VE YARDIMCI FONKSİYONLAR
+    // ==========================================
+    function createExplosion(x, y, color = '#f97316', count = 22, speedMult = 1) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (Math.random() * 180 + 40) * speedMult;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: Math.random() * 1.6 + 0.9,
+          size: Math.random() * 4.5 + 2,
+          color: i % 3 === 0 ? '#fef08a' : color
+        });
+      }
+    }
+
+    function addFloatingText(x, y, text, color = '#fde047') {
+      floatingTexts.push({
+        x,
+        y,
+        text,
+        color,
+        life: 1
+      });
+    }
+
+    function showBossWarning(msg) {
+      bossWarningEl.textContent = msg;
+      bossWarningEl.style.display = 'block';
+      setTimeout(() => {
+        bossWarningEl.style.display = 'none';
+      }, 2600);
+    }
+
+    function updateHUD() {
+      hudScoreEl.textContent = score.toLocaleString('tr-TR');
+      const hpClamped = Math.max(0, Math.round(player.hp));
+      hudHpTextEl.textContent = `${hpClamped} / ${player.maxHp}`;
+      const pct = (hpClamped / player.maxHp) * 100;
+      hudHpBarEl.style.width = `${pct}%`;
+
+      if (pct > 55) {
+        hudHpBarEl.style.background = 'linear-gradient(90deg, #22c55e, #4ade80)';
+      } else if (pct > 25) {
+        hudHpBarEl.style.background = 'linear-gradient(90deg, #f59e0b, #fbbf24)';
+      } else {
+        hudHpBarEl.style.background = 'linear-gradient(90deg, #dc2626, #ef4444)';
+      }
+
+      // Zorluk Adı Güncelleme
+      let diffName = 'ACİL KALKIŞ';
+      if (score >= 14500) diffName = '🔥 FİNAL DEV BOSS';
+      else if (score > 10000) diffName = '🥷 NİNJA FİLOSU';
+      else if (score > 5000) diffName = '👾 ÇİFTE KÜÇÜK BOSS';
+      else if (score > 3000) diffName = '🛸 KÜÇÜK BOSS';
+      else if (score > 1500) diffName = '🚀 ÇİFTE BÜYÜK GEMİ';
+      else if (score > 500) diffName = '⚔️ BÜYÜK UZAY GEMİSİ';
+      hudDiffEl.textContent = diffName;
+    }
+
+    // ==========================================
+    // DÜŞMAN OLUŞTURMA VE ZORLUK SİSTEMİ
+    // ==========================================
+    function spawnEnemy(type, customX = null) {
+      const margin = 65;
+      const x = customX !== null ? customX : margin + Math.random() * (W - margin * 2);
+
+      if (type === 'standard') {
+        enemies.push({
+          type: 'standard',
+          x,
+          y: -45,
+          targetY: 85 + Math.random() * (H * 0.28),
+          radius: 24,
+          hp: 100,
+          maxHp: 100,
+          points: 10,
+          damage: 10,
+          fireTimer: 0.6 + Math.random() * 1.1,
+          fireInterval: 1.55,
+          vy: 140,
+          vx: 0,
+          hitFlash: 0,
+          thrusterColor: '#f43f5e'
+        });
+      } else if (type === 'big') {
+        enemies.push({
+          type: 'big',
+          x,
+          y: -70,
+          targetY: 115 + Math.random() * 70,
+          radius: 42,
+          hp: 500,
+          maxHp: 500,
+          points: 120,
+          damage: 10,
+          fireTimer: 0.8,
+          fireInterval: 1.25,
+          vy: 85,
+          vx: (Math.random() > 0.5 ? 1 : -1) * 35,
+          hitFlash: 0,
+          thrusterColor: '#fb923c'
+        });
+      } else if (type === 'miniboss') {
+        enemies.push({
+          type: 'miniboss',
+          x,
+          y: -85,
+          targetY: 130 + Math.random() * 50,
+          radius: 52,
+          hp: 1200,
+          maxHp: 1200,
+          points: 350,
+          damage: 20, // Her mermisi 20 hasar
+          fireTimer: 0.7,
+          fireInterval: 1.1,
+          vy: 75,
+          vx: (Math.random() > 0.5 ? 1 : -1) * 55,
+          hitFlash: 0,
+          thrusterColor: '#c084fc'
+        });
+      } else if (type === 'ninja') {
+        enemies.push({
+          type: 'ninja',
+          x,
+          y: -70,
+          targetY: 145,
+          radius: 38,
+          hp: 1600,
+          maxHp: 1600,
+          points: 800,
+          damage: 20, // Her mermisi 20 hasar
+          fireTimer: 0.5,
+          fireInterval: 0.85,
+          vy: 130,
+          vx: 0,
+          dodgeCooldown: 0,
+          hitFlash: 0,
+          thrusterColor: '#10b981'
+        });
+      } else if (type === 'finalboss') {
+        enemies.push({
+          type: 'finalboss',
+          x: W / 2,
+          y: -120,
+          targetY: 155,
+          radius: 78,
+          hp: 4500,
+          maxHp: 4500,
+          points: 500, // 14.500 + 500 = 15.000 final!
+          damage: 30, // Her mermisi 30 hasar
+          fireTimer: 1.0,
+          fireInterval: 0.95,
+          vy: 60,
+          vx: 75,
+          hitFlash: 0,
+          thrusterColor: '#ef4444'
+        });
+      }
+    }
+
+    function checkScoreMilestones() {
+      // 500 puanı geçince 1 Büyük Uzay Gemisi (500 HP, 10 hasar)
+      if (score > 500 && !triggeredMilestones.big1) {
+        triggeredMilestones.big1 = true;
+        showBossWarning('⚠️ BÜYÜK UZAY GEMİSİ GELDİ! ⚠️');
+        spawnEnemy('big', W * 0.5);
+      }
+
+      // 1.500 puanı geçince 2 Büyük Uzay Gemisi
+      if (score > 1500 && !triggeredMilestones.big2) {
+        triggeredMilestones.big2 = true;
+        showBossWarning('⚠️ ÇİFTE BÜYÜK UZAY GEMİSİ! ⚠️');
+        spawnEnemy('big', W * 0.3);
+        spawnEnemy('big', W * 0.7);
+      }
+
+      // 3.000 puanı geçince 1 Küçük Boss (20 hasar)
+      if (score > 3000 && !triggeredMilestones.mini1) {
+        triggeredMilestones.mini1 = true;
+        showBossWarning('🚨 KÜÇÜK BOSS YAKLAŞIYOR! 🚨');
+        spawnEnemy('miniboss', W * 0.5);
+      }
+
+      // 5.000 puanı geçince 2 Küçük Boss
+      if (score > 5000 && !triggeredMilestones.mini2) {
+        triggeredMilestones.mini2 = true;
+        showBossWarning('🚨 ÇİFTE KÜÇÜK BOSS SALDIRISI! 🚨');
+        spawnEnemy('miniboss', W * 0.28);
+        spawnEnemy('miniboss', W * 0.72);
+      }
+
+      // 10.000 puanı geçince Ninja Uzay Gemisi (Mermilerden kaçar, 20 hasar)
+      if (score > 10000 && !triggeredMilestones.ninja) {
+        triggeredMilestones.ninja = true;
+        showBossWarning('🥷 NİNJA UZAY GEMİSİ! MERMİLERDEN KAÇABİLİR! 🥷');
+        spawnEnemy('ninja', W * 0.5);
+      }
+
+      // 14.500 puanda Dev Boss (30 hasar, yenince 15.000 puan final!)
+      if (score >= 14500 && !triggeredMilestones.finalBoss) {
+        triggeredMilestones.finalBoss = true;
+        // Diğer standart düşmanları temizle ki dev boss savaşı epik olsun
+        enemies = enemies.filter(e => e.type === 'ninja' || e.type === 'miniboss');
+        showBossWarning('🔥 FİNAL DEV BOSS GELDİ! 🔥');
+        spawnEnemy('finalboss', W * 0.5);
+      }
+    }
+
+    // ==========================================
+    // SİNEMATİK MOTORU (AÇILIŞ & KAPANIŞ)
+    // ==========================================
+    let cinematicTimer = 0;
+    const INTRO_DURATION = 11.5; // saniye
+    const OUTRO_DURATION = 12.5; // saniye
+
+    function startIntroCinematic() {
+      gameState = 'INTRO';
+      cinematicTimer = 0;
+      startScreen.style.display = 'none';
+      gameoverScreen.style.display = 'none';
+      victoryScreen.style.display = 'none';
+      hudEl.style.display = 'none';
+      subtitleEl.style.display = 'block';
+      btnSkip.style.display = 'inline-block';
+      sound.init();
+      sound.playChirp();
+    }
+
+    function startGameplay() {
+      gameState = 'PLAYING';
+      subtitleEl.style.display = 'none';
+      btnSkip.style.display = 'none';
+      hudEl.style.display = 'flex';
+
+      // Oyunu sıfırla
+      score = 0;
+      player.hp = 100;
+      player.maxHp = 100;
+      player.x = W / 2;
+      player.y = H * 0.82;
+      player.targetX = W / 2;
+      player.targetY = H * 0.82;
+      player.invulnTimer = 1.0;
+
+      playerBullets = [];
+      enemyBullets = [];
+      enemies = [];
+      particles = [];
+      floatingTexts = [];
+      spawnTimer = 0.4;
+
+      triggeredMilestones = {
+        big1: false,
+        big2: false,
+        mini1: false,
+        mini2: false,
+        ninja: false,
+        finalBoss: false
+      };
+
+      updateHUD();
+      // İlk düşmanları hemen getir
+      spawnEnemy('standard', W * 0.3);
+      spawnEnemy('standard', W * 0.7);
+    }
+
+    function startOutroCinematic() {
+      gameState = 'OUTRO';
+      cinematicTimer = 0;
+      hudEl.style.display = 'none';
+      bossWarningEl.style.display = 'none';
+      subtitleEl.style.display = 'block';
+      btnSkip.style.display = 'inline-block';
+      sound.playChirp();
+    }
+
+    btnSkip.addEventListener('click', () => {
+      if (gameState === 'INTRO') {
+        startGameplay();
+      } else if (gameState === 'OUTRO') {
+        finishVictory();
+      }
+    });
+
+    function finishVictory() {
+      gameState = 'VICTORY';
+      subtitleEl.style.display = 'none';
+      btnSkip.style.display = 'none';
+      victoryScreen.style.display = 'flex';
+    }
+
+    // Açılış Sinematiği Çizimi (Civciv dağdaki yeni roketine biner ve uzaya fırlar)
+    function updateAndDrawIntro(dt) {
+      cinematicTimer += dt;
+      if (cinematicTimer >= INTRO_DURATION) {
+        startGameplay();
+        return;
+      }
+
+      const t = cinematicTimer;
+      // Kamera fırlatma anında yukarı kayar
+      let cameraY = 0;
+      if (t > 6.2) {
+        const launchProgress = Math.min(1, (t - 6.2) / 5.3);
+        cameraY = Math.pow(launchProgress, 2.2) * (H * 1.45);
+      }
+
+      // Gökyüzü Gradyanı (Yeryüzünden Uzaya Geçiş)
+      const skyGrad = ctx.createLinearGradient(0, -H, 0, H);
+      skyGrad.addColorStop(0, '#050711');
+      skyGrad.addColorStop(0.45, '#1e3a8a');
+      skyGrad.addColorStop(0.75, '#38bdf8');
+      skyGrad.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      // Ateşleme titreşimi
+      if (t > 5.0 && t < 9.5) {
+        const shake = Math.sin(t * 65) * 4;
+        ctx.translate(shake, cameraY + shake * 0.5);
+      } else {
+        ctx.translate(0, cameraY);
+      }
+
+      // Uzay Yıldızları (Üst kısımda)
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 60; i++) {
+        const sx = (i * 197) % W;
+        const sy = -H * 1.3 + ((i * 89) % H);
+        ctx.beginPath();
+        ctx.arc(sx, sy, (i % 2) + 1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bulutlar
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      const drawCloud = (cx, cy, s) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 26 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 22 * s, cy - 8 * s, 30 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 48 * s, cy, 24 * s, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCloud(W * 0.15, H * 0.25, 1.1);
+      drawCloud(W * 0.72, H * 0.18, 1.3);
+      drawCloud(W * 0.35, -H * 0.35, 1.4);
+
+      // Dağ Zirvesi (Dünya)
+      const groundY = H * 0.78;
+      const mtnGrad = ctx.createLinearGradient(0, groundY - 90, 0, H + 100);
+      mtnGrad.addColorStop(0, '#475569');
+      mtnGrad.addColorStop(0.35, '#15803d');
+      mtnGrad.addColorStop(1, '#14532d');
+      ctx.fillStyle = mtnGrad;
+      ctx.beginPath();
+      ctx.moveTo(-50, H + 50);
+      ctx.lineTo(W * 0.22, groundY);
+      ctx.lineTo(W * 0.78, groundY);
+      ctx.lineTo(W + 50, H + 50);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fırlatma Rampası
+      const padX = W * 0.56;
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(padX - 45, groundY - 10, 90, 14);
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(padX - 38, groundY - 75, 8, 65);
+
+      // Roketin Konumu
+      let rocketY = groundY - 36;
+      let thrust = 0;
+      if (t >= 5.0 && t < 6.2) {
+        thrust = (t - 5.0) / 1.2;
+      } else if (t >= 6.2) {
+        const launchT = t - 6.2;
+        rocketY = (groundY - 36) - Math.pow(launchT, 2.3) * 210;
+        thrust = 1.4;
+      }
+
+      // Fırlatma Dumanı
+      if (t >= 4.8) {
+        for (let i = 0; i < 6; i++) {
+          const spread = (Math.random() - 0.5) * 90;
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+          ctx.beginPath();
+          ctx.arc(padX + spread, groundY - 8 - Math.random() * 20, 14 + Math.random() * 16, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Roketi Çiz
+      drawPlayerRocket(padX, rocketY, 0, thrust, false);
+
+      // Civciv Animasyonu (t < 3.8 yürür, 3.8 - 4.5 zıplayıp rokete biner)
+      if (t < 4.4) {
+        const walkProgress = Math.min(1, t / 3.5);
+        const chickX = W * 0.3 + (padX - 18 - W * 0.3) * walkProgress;
+        let chickY = groundY - 20;
+        if (t >= 3.5) {
+          const jumpT = (t - 3.5) / 0.9;
+          chickY -= Math.sin(jumpT * Math.PI) * 42;
+        }
+        drawChick(chickX, chickY, 1.15, 1, t * 14, false);
+      }
+
+      ctx.restore();
+
+      // Altyazılar & Ses Tetikleyicileri
+      if (t < 3.6) {
+        subtitleEl.textContent = '🐥 Cesur civciv, dağın zirvesinde kendi elleriyle yaptığı yeni roketine doğru yürüyor...';
+      } else if (t < 5.0) {
+        subtitleEl.textContent = '🚀 Civciv kokpite atladı ve kaskını taktı! Motorlar ateşleniyor...';
+      } else if (t < 8.0) {
+        if (Math.abs(t - 5.05) < 0.04) sound.playRocketLaunch();
+        subtitleEl.textContent = '🔥 3... 2... 1... ATEŞLEME! Roket bulutları yararak gökyüzüne yükseliyor!';
+      } else {
+        subtitleEl.textContent = '🌌 Uzayın derinliklerine ulaşıldı! Düşman filolarına karşı savaş başlıyor!';
+      }
+    }
+
+    // Kapanış Sinematiği Çizimi (Civciv dünyaya iner, evine koşar, odasındaki yatağına geçip uyur)
+    function updateAndDrawOutro(dt) {
+      cinematicTimer += dt;
+      if (cinematicTimer >= OUTRO_DURATION) {
+        finishVictory();
+        return;
+      }
+
+      const t = cinematicTimer;
+
+      // Sıcak Gün Batımı / Akşam Gökyüzü
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+      skyGrad.addColorStop(0, '#1e1b4b');
+      skyGrad.addColorStop(0.45, '#7c2d12');
+      skyGrad.addColorStop(0.85, '#f59e0b');
+      skyGrad.addColorStop(1, '#fde68a');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Ay ve Yıldızlar
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(W * 0.82, H * 0.18, 28, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Yeşil Vadi ve Tepe
+      const groundY = H * 0.76;
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      ctx.lineTo(0, groundY);
+      ctx.quadraticCurveTo(W * 0.35, groundY - 25, W * 0.65, groundY + 10);
+      ctx.lineTo(W, groundY + 10);
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sağ Tarafta Civcivin Sevimli Evi (Kesit Görünümlü Yatak Odası!)
+      const houseX = W * 0.68;
+      const houseW = Math.min(210, W * 0.28);
+      const houseH = 135;
+      const houseY = groundY + 10 - houseH;
+
+      // Ev Dış Duvarı
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(houseX, houseY, houseW, houseH);
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(houseX, houseY, houseW, houseH);
+
+      // Çatı
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.moveTo(houseX - 14, houseY);
+      ctx.lineTo(houseX + houseW / 2, houseY - 52);
+      ctx.lineTo(houseX + houseW + 14, houseY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Evin İçi (Oda Kesiti - Yatak ve Gece Lambası)
+      ctx.fillStyle = '#fde68a';
+      ctx.fillRect(houseX + 8, houseY + 10, houseW - 16, houseH - 18);
+
+      // Oda Penceresi
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(houseX + 22, houseY + 25, 34, 34);
+      ctx.strokeStyle = '#92400e';
+      ctx.strokeRect(houseX + 22, houseY + 25, 34, 34);
+
+      // Yatak (Odanın sağ köşesinde)
+      const bedX = houseX + houseW - 76;
+      const bedY = houseY + houseH - 36;
+      ctx.fillStyle = '#78350f'; // Yatak çerçevesi
+      ctx.fillRect(bedX, bedY, 62, 24);
+      ctx.fillRect(bedX + 54, bedY - 14, 8, 38);
+      ctx.fillStyle = '#ffffff'; // Yastık
+      ctx.fillRect(bedX + 40, bedY - 5, 14, 9);
+
+      // Roketin Dünyaya İnişi (t: 0 -> 3.8 saniye)
+      const landX = W * 0.22;
+      let rocketY = groundY - 38;
+      let thrust = 0;
+      if (t < 3.8) {
+        const p = t / 3.8;
+        const ease = 1 - Math.pow(1 - p, 2.5);
+        rocketY = -80 + (groundY - 38 + 80) * ease;
+        thrust = 1.1 * (1 - p * 0.7);
+      }
+      drawPlayerRocket(landX, rocketY, 0, thrust, false);
+
+      // Civcivin Roketten İnmesi ve Odasına Koşması
+      if (t >= 3.8 && t < 8.5) {
+        const runP = (t - 3.8) / 4.7;
+        const chickX = landX + 24 + (bedX + 36 - (landX + 24)) * runP;
+        const chickY = groundY - 12 - Math.abs(Math.sin(t * 22)) * 8; // Koşma zıplaması
+        drawChick(chickX, chickY, 1.1, 1, t * 24, false);
+      } else if (t >= 8.5) {
+        // Yatağa yatmış uyuyan civciv!
+        drawChick(bedX + 34, bedY - 4, 1.0, -1, 0, true);
+
+        // Yorganı üzerine çekmiş
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.roundRect(bedX + 4, bedY - 3, 36, 16, 6);
+        ctx.fill();
+
+        // Uyku "Zzz" Animasyonu
+        const zOffset = ((t - 8.5) * 18) % 35;
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Fredoka';
+        ctx.fillText('Z', bedX + 35, bedY - 22 - zOffset);
+        ctx.font = 'bold 14px Fredoka';
+        ctx.fillText('z', bedX + 46, bedY - 34 - zOffset * 0.8);
+      }
+
+      // Altyazılar
+      if (t < 3.8) {
+        subtitleEl.textContent = '🌍 Zaferle dönen civciv, roketiyle dünyaya yumuşak bir iniş yapıyor...';
+      } else if (t < 8.5) {
+        subtitleEl.textContent = '🏃‍♂️💨 Roketten inen civciv çok yorulmuş! Koşarak evine ve kendi odasına gidiyor...';
+      } else {
+        subtitleEl.textContent = '😴 Kahraman civciv yatağına geçti ve huzurla uykuya daldı... İyi uykular!';
+      }
+    }
+
+    // ==========================================
+    // ANA OYUN DÖNGÜSÜ (UPDATE & RENDER)
+    // ==========================================
+    function updatePlaying(dt) {
+      // Ekran Sarsıntısı Azaltma
+      if (screenShake > 0) {
+        screenShake = Math.max(0, screenShake - dt * 28);
+      }
+
+      // Klavye hareketi (varsa)
+      const keySpeed = 420;
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) player.targetX -= keySpeed * dt;
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) player.targetX += keySpeed * dt;
+      if (keys['ArrowUp'] || keys['w'] || keys['W']) player.targetY -= keySpeed * dt;
+      if (keys['ArrowDown'] || keys['s'] || keys['S']) player.targetY += keySpeed * dt;
+      player.targetX = Math.max(36, Math.min(W - 36, player.targetX));
+      player.targetY = Math.max(90, Math.min(H - 42, player.targetY));
+
+      // Oyuncu Roketinin Hedef Konuma Akıcı Hareketi
+      const prevX = player.x;
+      player.x += (player.targetX - player.x) * Math.min(1, dt * 15);
+      player.y += (player.targetY - player.y) * Math.min(1, dt * 15);
+
+      // Sağa/sola yatma açısı (Görsel gerçekçilik)
+      const vx = (player.x - prevX) / Math.max(0.001, dt);
+      const targetTilt = Math.max(-0.28, Math.min(0.28, vx * 0.0006));
+      player.tilt += (targetTilt - player.tilt) * Math.min(1, dt * 12);
+
+      if (player.invulnTimer > 0) {
+        player.invulnTimer -= dt;
+      }
+
+      // Roketin Otomatik Ateş Etmesi (Her mermi 50 hasar!)
+      player.fireTimer -= dt;
+      if (player.fireTimer <= 0) {
+        player.fireTimer = player.fireInterval;
+        // Çift namludan senkronize güçlü plazma mermisi (Toplam 50 hasar: tek vuruş 50 hasar)
+        playerBullets.push({
+          x: player.x,
+          y: player.y - 36,
+          vy: -760,
+          damage: 50,
+          radius: 7
+        });
+        sound.playLaser();
+      }
+
+      // Oyuncu Mermilerini Güncelle
+      for (let i = playerBullets.length - 1; i >= 0; i--) {
+        const b = playerBullets[i];
+        b.y += b.vy * dt;
+        if (b.y < -30) {
+          playerBullets.splice(i, 1);
+        }
+      }
+
+      // Standart Düşman Doğurma Zamanlayıcısı
+      spawnTimer -= dt;
+      if (spawnTimer <= 0 && !triggeredMilestones.finalBoss) {
+        const standardCount = enemies.filter(e => e.type === 'standard').length;
+        if (standardCount < 4) {
+          spawnEnemy('standard');
+        }
+        spawnTimer = Math.max(0.95, 1.9 - (score / 15000) * 0.85);
+      }
+
+      // Düşmanları Güncelle
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.hitFlash > 0) e.hitFlash -= dt;
+
+        // Dikey konumlanma (Üst bölgede mevzilenir)
+        if (e.y < e.targetY) {
+          e.y += e.vy * dt;
+        } else {
+          // Ninja Uzay Gemisi Özel Yapay Zekâsı: Mermilerden sağa sola kaçmaya çalışır!
+          if (e.type === 'ninja') {
+            if (e.dodgeCooldown > 0) e.dodgeCooldown -= dt;
+
+            // Yaklaşan oyuncu mermilerini algıla
+            let threatBullet = null;
+            for (const b of playerBullets) {
+              if (b.y > e.y && b.y - e.y < 230 && Math.abs(b.x - e.x) < e.radius + 28) {
+                threatBullet = b;
+                break;
+              }
+            }
+
+            if (threatBullet && e.dodgeCooldown <= 0) {
+              // Merminin tersi yönüne ani ninja sıçraması yap!
+              const dodgeDir = threatBullet.x >= e.x ? -1 : 1;
+              e.vx = dodgeDir * 440;
+              e.dodgeCooldown = 0.24;
+              // Ninja izi efekti
+              particles.push({
+                x: e.x, y: e.y, vx: 0, vy: 0, life: 0.6, decay: 2.5, size: 12, color: '#10b981'
+              });
+            }
+
+            e.x += e.vx * dt;
+            e.vx *= 0.92; // Sürtünme ile yavaşla
+
+            // Ekran sınırlarından sekme
+            if (e.x < e.radius + 25) {
+              e.x = e.radius + 25;
+              e.vx = Math.abs(e.vx) + 180;
+            } else if (e.x > W - e.radius - 25) {
+              e.x = W - e.radius - 25;
+              e.vx = -Math.abs(e.vx) - 180;
+            }
+          } else if (e.vx !== 0) {
+            // Büyük gemi / Boss yatay devriye hareketi
+            e.x += e.vx * dt;
+            if (e.x < e.radius + 24 || e.x > W - e.radius - 24) {
+              e.vx *= -1;
+            }
+          }
+        }
+
+        // Düşman Ateş Etme Mantığı
+        e.fireTimer -= dt;
+        if (e.fireTimer <= 0 && e.y >= e.targetY - 20) {
+          e.fireTimer = e.fireInterval;
+
+          if (e.type === 'finalboss') {
+            // Dev Boss 3'lü yaylım ateşi (Her mermi 30 hasar)
+            [-0.22, 0, 0.22].forEach(angle => {
+              enemyBullets.push({
+                x: e.x + Math.sin(angle) * 35,
+                y: e.y + e.radius * 0.7,
+                vx: Math.sin(angle) * 340,
+                vy: Math.cos(angle) * 340,
+                damage: e.damage,
+                radius: 9,
+                color: '#ef4444'
+              });
+            });
+          } else if (e.type === 'miniboss' || e.type === 'ninja') {
+            // Oyuncuya doğru hedefli atış (20 hasar)
+            const dx = player.x - e.x;
+            const dy = player.y - e.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const speed = e.type === 'ninja' ? 390 : 320;
+            enemyBullets.push({
+              x: e.x,
+              y: e.y + e.radius * 0.7,
+              vx: (dx / dist) * speed * 0.65,
+              vy: Math.max(220, (dy / dist) * speed),
+              damage: e.damage,
+              radius: 7.5,
+              color: e.type === 'ninja' ? '#10b981' : '#c084fc'
+            });
+          } else {
+            // Standart ve Büyük Gemi düz aşağı roket/mermi (10 hasar)
+            enemyBullets.push({
+              x: e.x,
+              y: e.y + e.radius * 0.75,
+              vx: 0,
+              vy: e.type === 'big' ? 320 : 280,
+              damage: e.damage,
+              radius: e.type === 'big' ? 7.5 : 6,
+              color: e.type === 'big' ? '#fb923c' : '#f43f5e'
+            });
+          }
+        }
+      }
+
+      // Oyuncu Mermisi -> Düşman Çarpışma Kontrolü
+      for (let bi = playerBullets.length - 1; bi >= 0; bi--) {
+        const b = playerBullets[bi];
+        let bulletHit = false;
+
+        for (let ei = enemies.length - 1; ei >= 0; ei--) {
+          const e = enemies[ei];
+          const dist = Math.hypot(b.x - e.x, b.y - e.y);
+
+          if (dist < e.radius + b.radius) {
+            bulletHit = true;
+            e.hp -= b.damage; // 50 hasar!
+            e.hitFlash = 0.08;
+            createExplosion(b.x, b.y, '#38bdf8', 6, 0.5);
+
+            if (e.hp <= 0) {
+              // Düşman yok edildi!
+              const isBig = e.type !== 'standard';
+              sound.playExplosion(isBig);
+              createExplosion(e.x, e.y, e.thrusterColor || '#f97316', isBig ? 42 : 22, isBig ? 1.4 : 1);
+              if (isBig) screenShake = 10;
+
+              score += e.points;
+              // 14.500 puandan önce normal artışları 14.500'de kilitle ki Dev Boss tam 14.500'de gelsin
+              if (!triggeredMilestones.finalBoss && score > 14500) {
+                score = 14500;
+              }
+              if (score >= 15000) {
+                score = 15000;
+              }
+
+              addFloatingText(e.x, e.y, `+${e.points}`, '#fde047');
+              enemies.splice(ei, 1);
+              updateHUD();
+              checkScoreMilestones();
+
+              // 15.000 Puana Ulaşıldı -> Kapanış Sinematiği!
+              if (score >= 15000) {
+                startOutroCinematic();
+                return;
+              }
+            }
+            break;
+          }
+        }
+
+        if (bulletHit) {
+          playerBullets.splice(bi, 1);
+        }
+      }
+
+      // Düşman Mermilerini Güncelle ve Oyuncuyla Çarpışma Kontrolü
+      for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const b = enemyBullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        if (b.y > H + 30 || b.x < -30 || b.x > W + 30) {
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+
+        // Oyuncuya çarpma kontrolü
+        const dist = Math.hypot(b.x - player.x, b.y - player.y);
+        if (dist < player.radius * 0.72 + b.radius) {
+          enemyBullets.splice(i, 1);
+          if (player.invulnTimer <= 0) {
+            player.hp -= b.damage; // Standart/Büyük: 10, Küçük Boss/Ninja: 20, Dev Boss: 30 hasar
+            player.invulnTimer = 0.25;
+            screenShake = 8;
+            sound.playHit();
+            createExplosion(player.x, player.y, '#ef4444', 12, 0.8);
+            addFloatingText(player.x, player.y - 25, `-${b.damage} CAN`, '#ef4444');
+            updateHUD();
+
+            if (player.hp <= 0) {
+              player.hp = 0;
+              updateHUD();
+              sound.playExplosion(true);
+              createExplosion(player.x, player.y, '#f97316', 45, 1.5);
+              gameState = 'GAMEOVER';
+              hudEl.style.display = 'none';
+              bossWarningEl.style.display = 'none';
+              gameoverStats.textContent = `Ulaşılan Puan: ${score.toLocaleString('tr-TR')} / 15.000`;
+              gameoverScreen.style.display = 'flex';
+              return;
+            }
+          }
+        }
+      }
+
+      // Parçacıkları ve Uçan Yazıları Güncelle
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= p.decay * dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 45 * dt;
+        ft.life -= 1.1 * dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+    }
+
+    function renderSpaceScene(dt) {
+      // Derin Uzay Arka Planı
+      ctx.fillStyle = '#050711';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      }
+
+      // Hareketli Bulutsular (Nebula)
+      for (const neb of nebulae) {
+        neb.y += neb.speed * dt;
+        if (neb.y - neb.radius > H) {
+          neb.y = -neb.radius;
+          neb.x = Math.random() * W;
+        }
+        const grad = ctx.createRadialGradient(neb.x, neb.y, 10, neb.x, neb.y, neb.radius);
+        grad.addColorStop(0, neb.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(neb.x, neb.y, neb.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Paralaks Yıldızlar
+      for (const s of stars) {
+        s.y += s.speed * dt;
+        if (s.y > H) {
+          s.y = 0;
+          s.x = Math.random() * W;
+        }
+        ctx.globalAlpha = s.alpha;
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (gameState === 'PLAYING' || gameState === 'START' || gameState === 'GAMEOVER') {
+        // Oyuncu Lazer Mermileri
+        for (const b of playerBullets) {
+          ctx.save();
+          ctx.shadowColor = '#38bdf8';
+          ctx.shadowBlur = 12;
+          const bGrad = ctx.createLinearGradient(b.x, b.y - 16, b.x, b.y + 12);
+          bGrad.addColorStop(0, '#ffffff');
+          bGrad.addColorStop(0.5, '#38bdf8');
+          bGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.roundRect(b.x - 4, b.y - 16, 8, 26, 4);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Düşman Mermileri / Roketleri
+        for (const b of enemyBullets) {
+          ctx.save();
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Düşman Gemileri
+        for (const e of enemies) {
+          drawEnemyShip(e);
+        }
+
+        // Oyuncu Roketi
+        if (gameState !== 'GAMEOVER') {
+          drawPlayerRocket(player.x, player.y, player.tilt, 1.0, player.invulnTimer > 0);
+        }
+
+        // Patlama Parçacıkları
+        for (const p of particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Puan ve Hasar Bildirim Yazıları
+        for (const ft of floatingTexts) {
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = 'bold 17px Orbitron, sans-serif';
+          ctx.fillStyle = ft.color;
+          ctx.textAlign = 'center';
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      if (gameState === 'INTRO') {
+        updateAndDrawIntro(dt);
+      } else if (gameState === 'OUTRO') {
+        updateAndDrawOutro(dt);
+      } else {
+        if (gameState === 'PLAYING') {
+          updatePlaying(dt);
+        }
+        renderSpaceScene(dt);
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Buton Etkileşimleri
+    document.getElementById('btn-start').addEventListener('click', startIntroCinematic);
+    document.getElementById('btn-retry').addEventListener('click', startGameplay);
+    document.getElementById('btn-replay').addEventListener('click', startIntroCinematic);
+
+    // Pencere Yüklendiğinde Döngüyü Başlat
+    window.onload = function () {
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
+```
